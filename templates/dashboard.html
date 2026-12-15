@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Security &amp; ML Anomaly Dashboard{% endblock %}
+{% block content %}
+<h2 style="margin-bottom: 14px;">Security Operations &amp; Isolation Forest Telemetry</h2>
+
+<div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px;">
+  <div class="card">
+    <div style="color: var(--muted); font-size: 0.82rem;">Isolation Forest Accuracy</div>
+    <div style="font-size: 1.6rem; font-weight: 700; color: var(--green);">{{ model_metrics.accuracy }}%</div>
+    <div style="font-size: 0.78rem; color: var(--muted);">F1: {{ model_metrics.f1_score }}% • Precision: {{ model_metrics.precision }}%</div>
+  </div>
+  <div class="card">
+    <div style="color: var(--muted); font-size: 0.82rem;">Encrypted Messages</div>
+    <div style="font-size: 1.6rem; font-weight: 700;">{{ total_msgs }}</div>
+    <div style="font-size: 0.78rem; color: var(--muted);">AES-CBC + HMAC-SHA256</div>
+  </div>
+  <div class="card">
+    <div style="color: var(--muted); font-size: 0.82rem;">Flagged Anomalies</div>
+    <div style="font-size: 1.6rem; font-weight: 700; color: var(--amber);">{{ anomalies | length }}</div>
+    <div style="font-size: 0.78rem; color: var(--muted);">Msg Flags: {{ flagged_msgs }}</div>
+  </div>
+  <div class="card">
+    <div style="color: var(--muted); font-size: 0.82rem;">Quarantined Accounts</div>
+    <div style="font-size: 1.6rem; font-weight: 700; color: var(--red);">{{ quarantined_count }}</div>
+    <div style="font-size: 0.78rem; color: var(--muted);">Auto-lock at 5 failed logins</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 20px;">
+  <h3 style="margin-bottom: 10px;">Real-Time Anomaly Events</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Timestamp (UTC)</th>
+        <th>User</th>
+        <th>Type</th>
+        <th>Channel</th>
+        <th>Risk</th>
+        <th>Severity</th>
+        <th>Detection Rationale</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in anomalies %}
+        <tr>
+          <td>{{ ev.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td><strong>{{ ev.username }}</strong></td>
+          <td>{{ ev.event_type }}</td>
+          <td>#{{ ev.channel }}</td>
+          <td>{{ ev.risk_score }}%</td>
+          <td><span class="badge badge-{{ ev.severity | lower }}">{{ ev.severity }}</span></td>
+          <td>{{ ev.reasons }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" style="color: var(--muted);">No anomalies detected yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if has_permission('manage_users') %}
+<div class="card" style="margin-bottom: 20px;">
+  <h3 style="margin-bottom: 10px;">RBAC User &amp; Quarantine Management</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Role</th>
+        <th>Failed Logins</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>
+            <form method="POST" action="{{ url_for('update_user_role', user_id=u.id) }}" style="display:flex; gap:6px; align-items:center;">
+              <select name="role" style="width: auto; padding: 4px 8px;">
+                {% for r in roles %}
+                  <option value="{{ r }}" {{ 'selected' if u.role == r else '' }}>{{ r }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn">Update</button>
+            </form>
+          </td>
+          <td>{{ u.failed_logins }}</td>
+          <td>
+            <span class="badge {{ 'badge-critical' if u.is_quarantined else 'badge-low' }}">
+              {{ 'QUARANTINED' if u.is_quarantined else 'ACTIVE' }}
+            </span>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('toggle_quarantine', user_id=u.id) }}">
+              <button type="submit" class="btn {{ 'btn-primary' if u.is_quarantined else 'btn-danger' }}">
+                {{ 'Restore' if u.is_quarantined else 'Quarantine' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 style="margin-bottom: 10px;">Tamper-Evident Audit Log (SHA-256 Hash Chain)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Time (UTC)</th>
+        <th>Actor</th>
+        <th>Action</th>
+        <th>Details</th>
+        <th>Entry Hash</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in audits %}
+        <tr>
+          <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td>{{ log.actor }}</td>
+          <td><code>{{ log.action }}</code></td>
+          <td>{{ log.details }}</td>
+          <td style="font-family:monospace; font-size:0.78rem;">{{ log.entry_hash[:16] }}...</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sign In — AI Secure Comm Portal{% endblock %}
+{% block content %}
+<div style="max-width: 440px; margin: 40px auto;">
+  <div class="card">
+    <h2 style="margin-bottom: 6px;">Portal Authentication</h2>
+    <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 18px;">
+      Role-Based Access Control + Real-Time Isolation Forest Anomaly Monitoring
+    </p>
+    <form method="POST" action="{{ url_for('login') }}">
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; margin-bottom: 4px; font-size:0.88rem;">Username</label>
+        <input type="text" name="username" required placeholder="admin / analyst / operator / auditor" />
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display:block; margin-bottom: 4px; font-size:0.88rem;">Password</label>
+        <input type="password" name="password" required placeholder="Enter password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+    </form>
+    <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--muted);">
+      <strong>Demo RBAC Accounts:</strong><br />
+      <code>admin / Admin@2026</code> (All channels + User/Anomaly Mgmt)<br />
+      <code>analyst / Analyst@2026</code> (Threat Intel + Anomaly Dashboard)<br />
+      <code>operator / Operator@2026</code> (General + Incident Response)<br />
+      <code>auditor / Auditor@2026</code> (Read-Only + Executive Brief)
+    </div>
+  </div>
+</div>
+{% endblock %}

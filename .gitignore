@@ -1,0 +1,20 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local SQLite database & trained model artifact
+instance/*.db
+models/*.joblib
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

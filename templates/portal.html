@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}#{{ channel }} — Encrypted Portal{% endblock %}
+{% block content %}
+<div style="display: grid; grid-template-columns: 260px 1fr; gap: 20px;">
+  <aside class="card" style="height: fit-content;">
+    <h3 style="margin-bottom: 10px; font-size: 0.95rem; color: var(--muted);">AUTHORIZED CHANNELS</h3>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      {% for slug, meta in channels.items() %}
+        <a href="{{ url_for('portal', channel=slug) }}"
+           style="padding: 9px 11px; border-radius: 7px; border: 1px solid {{ 'var(--accent)' if slug == channel else 'var(--border)' }}; background: {{ 'rgba(56,189,248,0.12)' if slug == channel else 'var(--bg)' }};">
+          <div style="font-weight: 600; font-size: 0.92rem;"># {{ slug }}</div>
+          <div style="font-size: 0.78rem; color: var(--muted);">{{ meta.name }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <main class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+      <div>
+        <h2># {{ channel }} — {{ channel_meta.name }}</h2>
+        <p style="font-size: 0.86rem; color: var(--muted);">{{ channel_meta.description }}</p>
+      </div>
+      <span class="badge badge-low">AES-CBC + HMAC-SHA256</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; max-height: 460px; overflow-y: auto;">
+      {% for msg in messages %}
+        <div style="padding: 12px 14px; border-radius: 8px; background: var(--bg); border: 1px solid {{ 'var(--red)' if msg.is_flagged else 'var(--border)' }};">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px; font-size: 0.82rem;">
+            <div>
+              <strong>{{ msg.sender_username }}</strong>
+              <span class="badge badge-role">{{ msg.sender_role }}</span>
+              <span style="color: var(--muted); margin-left: 8px;">{{ msg.created_at }} UTC</span>
+            </div>
+            <div>
+              <span class="badge badge-{{ msg.severity | lower }}">
+                {{ 'FLAGGED ANOMALY' if msg.is_flagged else 'VERIFIED' }} • Risk {{ msg.risk_score }}%
+              </span>
+            </div>
+          </div>
+          <div style="font-size: 0.95rem; margin-bottom: 6px;">{{ msg.body }}</div>
+          <div style="font-size: 0.75rem; color: var(--muted); font-family: monospace;">
+            Key FP: {{ msg.key_fingerprint }} | Stored Ciphertext: {{ msg.ciphertext_preview }}
+          </div>
+        </div>
+      {% else %}
+        <p style="color: var(--muted);">No encrypted messages in this channel yet.</p>
+      {% endfor %}
+    </div>
+
+    {% if can_send %}
+      <form method="POST" action="{{ url_for('send_message', channel=channel) }}">
+        <textarea name="message" rows="3" required placeholder="Type an encrypted message (monitored in real time by Isolation Forest)..."></textarea>
+        <div style="margin-top: 10px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size: 0.8rem; color: var(--muted);">Encrypted with HKDF-derived channel Fernet key before SQLite storage.</span>
+          <button type="submit" class="btn btn-primary">🔒 Encrypt &amp; Send</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="flash flash-info">Your role (<strong>{{ current_role }}</strong>) has read-only access to this channel.</div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
